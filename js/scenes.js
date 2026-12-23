@@ -83,7 +83,7 @@
     wake() { // the other angles, only when the scene is really on screen
       if (this.awake || calm.matches || lean) return; this.awake = true;
       this.bodies.forEach(b => { if (b.count < 2) return; const base = b.el.dataset.frames;
-        for (let i = 0; i < b.count; i++) if (!b.frames[i]) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = base.replace(/portfolio-preview/#+/, m => String(i).padStart(m.length, '0')); im.onload = () => { if (b.frames[i]) return; b.frames[i] = im; b.el.append(im); if (this.lid) this.openLid(); }; } });
+        for (let i = 0; i < b.count; i++) if (!b.frames[i]) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = base.replace(/#+/, m => String(i).padStart(m.length, '0')); im.onload = () => { if (b.frames[i]) return; b.frames[i] = im; b.el.append(im); if (this.lid) this.openLid(); }; } });
     }
     frame(b, i) { // nearest angle that has already loaded
       let k = Math.max(0, Math.min(b.count - 1, Math.round(i))), s = 0;
