@@ -52,7 +52,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .stage.mac{aspect-ratio:1560/1060;width:122%;margin-left:-11%}
 .act.flip .stage.mac{margin-left:-14%}
 .stage>.lay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform}
-.body3d{position:absolute;pointer-events:none}.body3d img{position:absolute;inset:0;width:100%;height:100%;max-width:none;visibility:hidden}.body3d img.on{visibility:visible}
+.body3d{position:absolute;pointer-events:none}.body3d img{position:absolute;inset:0;width:100%;height:100%;max-width:none;visibility:hidden;transform-origin:0 0}.body3d[data-turn] img{will-change:transform}.body3d img.on{visibility:visible}
 .screen{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#05050b;visibility:hidden}
 .screen.ready{visibility:visible}
 .screen.p{width:390px;height:842px;border-radius:62px}.screen.m{width:1440px;height:900px;border-radius:14px}

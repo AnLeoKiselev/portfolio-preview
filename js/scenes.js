@@ -16,6 +16,14 @@
     const m = [(x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w, (x3 - x0 + k * x3) / h, (y3 - y0 + k * y3) / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1];
     return `matrix3d(${m.map(v => +v.toFixed(8)).join(',')})`;
   }
+  // the homography that carries one quad onto another, so a rendered angle can be nudged to an in-between one
+  function warp(from, to) {
+    const basis = p => { const m = quad(1, 1, p).slice(9, -1).split(',').map(Number); return [m[0], m[4], m[12], m[1], m[5], m[13], m[3], m[7], 1]; };
+    const [a, b, c, d, e, f, g, h, i] = basis(from), t = basis(to);
+    const inv = [e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d];
+    const r = [0, 1, 2].flatMap(y => [0, 1, 2].map(x => t[y * 3] * inv[x] + t[y * 3 + 1] * inv[3 + x] + t[y * 3 + 2] * inv[6 + x])), n = v => +(v / r[8]).toFixed(8);
+    return `matrix3d(${[n(r[0]), n(r[3]), 0, n(r[6]), n(r[1]), n(r[4]), 0, n(r[7]), 0, 0, 1, 0, n(r[2]), n(r[5]), 0, 1].join(',')})`;
+  }
   const place = (el, w, h, q, stage) => {
     const W = stage.clientWidth, H = stage.clientHeight;
     el.style.transform = quad(w, h, q.map(([x, y]) => [x * W / 100, y * H / 100]));
@@ -83,14 +91,21 @@
     wake() { // the other angles, only when the scene is really on screen
       if (this.awake || calm.matches || lean) return; this.awake = true;
       this.bodies.forEach(b => { if (b.count < 2) return; const base = b.el.dataset.frames;
-        for (let i = 0; i < b.count; i++) if (!b.frames[i]) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = base.replace(/#+/, m => String(i).padStart(m.length, '0')); im.onload = () => { if (b.frames[i]) return; b.frames[i] = im; b.el.append(im); if (this.lid) this.openLid(); }; } });
+        for (let i = 0; i < b.count; i++) if (!b.frames[i]) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = base.replace(/#+/, m => String(i).padStart(m.length, '0')); im.decode().then(() => { if (b.frames[i]) return; b.frames[i] = im; b.el.append(im); if (this.lid) this.openLid(); }, () => {}); } });
     }
-    frame(b, i) { // nearest angle that has already loaded
-      let k = Math.max(0, Math.min(b.count - 1, Math.round(i))), s = 0;
+    frame(b, i) { // nearest angle that has already loaded; a turning phone is also warped to the exact angle
+      const want = Math.max(0, Math.min(b.count - 1, i)); let k = Math.round(want), s = 0;
       while (!b.frames[k] && s < b.count) { s++; k = b.frames[k + s] ? k + s : b.frames[k - s] ? k - s : k; if (b.frames[k]) break; }
       if (!b.frames[k]) return;
-      if (b.on !== b.frames[k]) { b.on && b.on.classList.remove('on'); b.on = b.frames[k]; b.on.classList.add('on'); }
-      b.at = k; if (b.screen) { place(b.screen, b.w, b.h, b.m.q[k], this.stage); b.screen.classList.add('ready'); }
+      const im = b.frames[k]; let q = b.screen && b.m.q[k];
+      if (b.el.dataset.turn !== undefined) {
+        const lo = Math.floor(want), hi = Math.ceil(want), f = want - lo;
+        q = b.m.q[lo].map((p, c) => p.map((v, a) => v + (b.m.q[hi][c][a] - v) * f));
+        const W = this.stage.clientWidth, H = this.stage.clientHeight, local = p => p.map(([x, y]) => [(x - b.m.crop[0]) * W / 100, (y - b.m.crop[1]) * H / 100]);
+        im.style.transform = Math.abs(want - k) < .002 ? '' : warp(local(b.m.q[k]), local(q));
+      }
+      if (b.on !== im) { b.on && b.on.classList.remove('on'); b.on = im; im.classList.add('on'); }
+      b.at = want; if (b.screen) { place(b.screen, b.w, b.h, q, this.stage); b.screen.classList.add('ready'); }
     }
     layout() {
       this.bodies.forEach(b => this.frame(b, b.at));
@@ -102,8 +117,9 @@
       if (p >= 1 && b.frames[b.count - 1]) this.endLid();
     }
     aim(x) { this.target = x * (this.turns ? 4 : 1.6); this.run(); } // in frames: 5° each for the phone
-    run() { if (this.raf || calm.matches || this.lid) return; const tick = () => {
-        this.offset += ((this.target || 0) - this.offset) * (this.held ? .35 : .09); let s = 0;
+    run() { if (this.raf || calm.matches || this.lid) return; let last = performance.now(); const tick = now => {
+        const steps = Math.min(4, Math.max(0, now - last) / 16.7); last = now; // the same speed at 30, 60 and 120 Hz
+        this.offset += ((this.target || 0) - this.offset) * (1 - Math.pow(1 - (this.held ? .25 : .09), steps)); let s = 0;
         if (this.swingT) { const t = (performance.now() - this.swingT) / 1500; if (t >= 1) this.swingT = 0; else s = -Math.sin(Math.PI * (t * t * (3 - 2 * t))) * (this.turns ? 9 : 4) * this.dir; }
         const b = this.bodies.find(b => b.el.dataset.turn !== undefined); if (b) this.frame(b, b.rest + s + this.offset);
         this.stage.querySelectorAll('[data-depth]').forEach(l => { l.style.transform = `translate3d(${(-(this.offset * .5 + s * .2) * +l.dataset.depth).toFixed(2)}px,0,0)`; });
