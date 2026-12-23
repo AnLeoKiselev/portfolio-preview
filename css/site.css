@@ -173,3 +173,14 @@ html:not(.js) .panel{grid-area:auto;opacity:1;visibility:visible;transform:none}
 @media(prefers-reduced-motion:reduce){.pause{display:none}}
 /* with JavaScript, pictures of a scene start loading only when it is close */
 .js .act:not(.near) .stage>*{display:none}
+/* two modes: professional work and personal projects */
+.modes{display:flex;gap:8px;padding-top:4px;padding-bottom:10px}
+.modes a{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:6px 10px;border-radius:14px;border:1px solid var(--line);color:var(--sub);text-decoration:none;font-weight:600;font-size:16px;line-height:1.2}
+.modes a[aria-current]{color:#fff;border-color:#b7a2ff;background:linear-gradient(180deg,rgba(150,125,255,.5),rgba(95,70,220,.4));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 28px rgba(112,86,255,.35)}
+.nav a[hidden]{display:none}
+html.js .mode:not(.cur){display:none}
+.modehead{display:none;font-size:30px;font-weight:700;padding-top:34px}
+html:not(.js) .modehead{display:block}
+.ddcard{margin-top:26px}.act .shell.ddcard{display:block}
+html{scroll-padding-top:150px}
+@media(max-width:920px){html{scroll-padding-top:172px}.modes a{font-size:14px}}
